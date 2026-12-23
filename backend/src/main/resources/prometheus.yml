@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'ecommerce-platform'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      # WHY host.docker.internal instead of localhost: Prometheus will
+      # run INSIDE a Docker container, while your Spring Boot app runs
+      # directly on your machine (via Eclipse) - "localhost" from
+      # INSIDE a container refers to the container itself, not your
+      # host machine. host.docker.internal is Docker's special DNS name
+      # that resolves back to the host machine from inside a container.
+      - targets: ['host.docker.internal:8080']

@@ -1,0 +1,103 @@
+spring:
+  application:
+    name: ecommerce-platform
+
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd'T'HH:mm:ss
+    time-zone: UTC
+
+  jpa:
+    open-in-view: false          # CRITICAL: prevents lazy-loading leaking into view layer (see explanation below)
+    hibernate:
+      ddl-auto: validate         # Flyway owns the schema; Hibernate only VALIDATES it matches entities
+    properties:
+      hibernate:
+        format_sql: true
+        default_batch_fetch_size: 50   # N+1 mitigation, from Phase 2
+        jdbc:
+          batch_size: 30
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+server:
+  port: 8080
+  error:
+    include-message: always
+    include-binding-errors: always
+
+  # WHY these are set at the SERVER level, not just Spring's multipart
+  # config: Tomcat (the embedded server) has its OWN request size limits
+  # that are checked BEFORE Spring's multipart resolver even sees the
+  # request - without raising both, a large upload can be rejected by
+  # Tomcat with a generic connection error before your controller code,
+  # or even your GlobalExceptionHandler, ever runs.
+  tomcat:
+    max-swallow-size: 10MB
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+
+app:
+  cors:
+    allowed-origins: http://localhost:3000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # WHY expose these SPECIFIC endpoints, not "*" (all of them):
+        # some actuator endpoints (env, beans, heapdump, shutdown) reveal
+        # sensitive configuration or let someone remotely trigger actions
+        # like shutting the app down - exposing "*" on a public-facing app
+        # is a real security mistake. This is an intentional allowlist.
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      # WHY show component-level health (DB, Redis, Kafka individually)
+      # instead of just one overall UP/DOWN: when something's actually
+      # wrong, "DOWN" alone tells you nothing about WHERE - showing each
+      # dependency's status individually turns a health check into a
+      # genuinely useful first debugging step, not just an uptime ping.
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # WHY percentile histograms specifically for HTTP request timing:
+      # an AVERAGE response time can look perfectly healthy (e.g. 50ms)
+      # while 5% of your users are experiencing 3-second requests - a
+      # p95/p99 percentile reveals that tail latency, which averages
+      # hide completely. This is exactly the kind of thing Grafana
+      # dashboards are built to visualize.
+      percentiles-histogram:
+        http.server.requests: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Enterprise E-Commerce Platform
+    version: 1.0.0
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlationId}] %-5level %logger{36} - %msg%n"
+  level:
+    com.ecom.platform: DEBUG
+    org.hibernate.SQL: DEBUG

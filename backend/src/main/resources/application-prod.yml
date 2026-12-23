@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: 5
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 20000
+      pool-name: EcomHikariPool-Prod
+
+  jpa:
+    show-sql: false
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}                 # MUST be injected via secrets manager, never hardcoded
+    access-token-expiry-ms: 900000
+    refresh-token-expiry-ms: 604800000
+
+logging:
+  level:
+    root: WARN
+    com.ecom.platform: INFO

@@ -1,0 +1,11 @@
+.env
+backend-logs/
+docker-images/
+uploads/
+logs/
+target/
+node_modules/
+dist/
+k8s/02-secret.yaml
+*.tar
+*.zip
