@@ -16,6 +16,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
+
+      # Testcontainers 1.20.x talks to Docker using API version 1.32 by
+      # default, but the runner's Docker engine now rejects anything
+      # below 1.40. This tells Testcontainers to use a newer version.
+      - name: Configure Docker API version for Testcontainers
+        run: echo "api.version=1.44" > ~/.docker-java.properties
+
       - name: Run tests
         working-directory: backend
         run: mvn -B verify
